@@ -1,0 +1,135 @@
+<%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<title>발주처</title>
+	<link type="text/css" rel="stylesheet" href="<c:url value='/css/${sessionScope.loginUser.contextSubPath}/common.css' />">
+	<link type="text/css" rel="stylesheet" href="<c:url value='/css/${sessionScope.loginUser.contextSubPath}/menu.css' />">
+	<jsp:include page="/WEB-INF/views/common.jsp" />
+	<script type="text/javascript" src="<c:url value='/js/agency.js' />"></script>
+</head>
+<body>
+	<jsp:include page="/WEB-INF/views/${sessionScope.loginUser.contextSubPath}/comm/menu.jsp">
+		<jsp:param name="pageTitle" value="발주처 상세" />
+	</jsp:include>
+
+
+	<div class="detail-card">
+		<div class="detail-item">
+			<div class="detail-label">발주처 ID</div>
+			<div class="detail-value">${agency.id}</div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">발주처명</div>
+			<div class="detail-value">${agency.nm}</div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">발주처전화</div>
+			<div class="detail-value">${agency.phone}</div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">발주처팩스</div>
+			<div class="detail-value"><c:out value="${agency.fax}" /></div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">발주처이메일</div>
+			<div class="detail-value">${agency.email}</div>
+		</div>
+        <div class="detail-item">
+            <div class="detail-label">대표자이름</div>
+            <div class="detail-value"><c:out value="${agency.presidentNm}" /></div>
+        </div>
+        <div class="detail-item">
+            <div class="detail-label">대표자전화</div>
+            <div class="detail-value"><c:out value="${agency.presidentPhone}" /></div>
+        </div>
+		<!--
+		<div class="detail-item">
+			<div class="detail-label">아이디</div>
+			<div class="detail-value" style="font-weight: bold; color: #007bff;">${agency.id}</div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">주소1</div>
+			<div class="detail-value">${agency.addr1}</div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">주소2</div>
+			<div class="detail-value">${agency.addr2}</div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">주소3</div>
+			<div class="detail-value">${agency.addr3}</div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">경도</div>
+			<div class="detail-value">${agency.pointX}</div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">위도</div>
+			<div class="detail-value">${agency.pointY}</div>
+		</div>
+		 -->
+		<div class="detail-item detail-item-full">
+			<div class="detail-label">특이사항</div>
+			<div class="detail-content detail-comment">${agency.comment}</div>
+		</div>
+        <div class="detail-item">
+            <div class="detail-label">첨부파일</div>
+            <div class="detail-value">
+                <jsp:include page="/WEB-INF/views/m/comm/attachList.jsp">
+                    <jsp:param name="attachmentMenu" value="agency"/>
+                    <jsp:param name="attachmentPurpose" value="DEFAULT"/>
+                    <jsp:param name="attachmentKey" value="${agency.id}"/>
+                </jsp:include>
+            </div>
+        </div>
+	<c:if test="${sessionScope.loginUser.roleCd eq 'MANAGER' || sessionScope.loginUser.roleCd eq 'ADMIN'}">
+		<div class="detail-item">
+			<div class="detail-label">사용여부</div>
+			<div class="detail-value">${agency.useYn}</div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">삭제여부</div>
+			<div class="detail-value">${agency.delYn}</div>
+		</div>
+		<div class="detail-item">
+			<div class="detail-label">등록</div>
+			<div class="detail-value">${agency.regUserNm} / ${agency.regDate}</div>
+		</div>
+	<c:if test="${not empty agency.updUserId}">
+		<div class="detail-item">
+			<div class="detail-label">수정</div>
+			<div class="detail-value">${agency.updUserNm} / ${agency.updDate}</div>
+		</div>
+	</c:if>
+	</c:if>
+		<div class="btn-group">
+			<c:if test="${sessionScope.loginUser.loginId == agency.regUserId || sessionScope.loginUser.roleCd eq 'MANAGER' || sessionScope.loginUser.roleCd eq 'ADMIN'}">
+				<button type="button" class="btn btn-danger" onclick="deleteAgency();">삭제</button>
+				<button type="button" class="btn btn-secondary" onclick="goAgencyUpdate();">수정</button>
+			</c:if>
+			<button type="button" class="btn btn-primary" onclick="goAgencyList();">목록</button>
+		</div>
+	</div>
+
+	<form id="searchParaForm" method="post" style="display:none;">
+        <input type="hidden" name="recordPerPage" value="<c:out value='${empty param.recordPerPage ? 5 : param.recordPerPage}' />">
+		<input type="hidden" name="id" value="${agency.id}">
+		<input type="hidden" name="page" value="${empty param.page ? 1 : param.page}">
+        <input type="hidden" name="sortField" value="<c:out value='${param.sortField}' />">
+        <input type="hidden" name="sortDirection" value="<c:out value='${param.sortDirection}' />">
+		<input type="hidden" name="searchId" value="<c:out value='${param.searchId}' />">
+		<input type="hidden" name="searchNm" value="<c:out value='${param.searchNm}' />">
+		<input type="hidden" name="searchAddr1" value="<c:out value='${param.searchAddr1}' />">
+		<input type="hidden" name="searchAddr2" value="<c:out value='${param.searchAddr2}' />">
+		<input type="hidden" name="searchAddr3" value="<c:out value='${param.searchAddr3}' />">
+		<input type="hidden" name="searchPhone" value="<c:out value='${param.searchPhone}' />">
+		<input type="hidden" name="searchEmail" value="<c:out value='${param.searchEmail}' />">
+		<input type="hidden" name="searchUseYn" value="<c:out value='${param.searchUseYn}' />">
+		<input type="hidden" name="searchDelYn" value="<c:out value='${param.searchDelYn}' />">
+	</form>
+</body>
+</html>

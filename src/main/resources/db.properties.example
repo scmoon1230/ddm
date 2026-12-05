@@ -1,0 +1,4 @@
+db.driver=org.mariadb.jdbc.Driver
+db.url=jdbc:mariadb://127.0.0.1:3306/ddm
+db.username=CHANGE_ME
+db.password=CHANGE_ME

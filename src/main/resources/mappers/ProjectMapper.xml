@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yesys.project.ProjectMapper">
+
+  <sql id="projectSearchCondition">
+    WHERE 1 = 1
+    <if test="@com.yesys.prprt.PrprtCache@isAgencyEnabled() and searchAgencyNm   != null and searchAgencyNm   != ''"> AND UPPER(cust.nm)           LIKE CONCAT('%', UPPER(#{searchAgencyNm}), '%')   </if>
+    <if test="searchContractorNm != null and searchContractorNm != ''"> AND UPPER(cont.nm)           LIKE CONCAT('%', UPPER(#{searchContractorNm}), '%') </if>
+    <if test="searchApartNm      != null and searchApartNm      != ''"> AND UPPER(apt.nm)            LIKE CONCAT('%', UPPER(#{searchApartNm}), '%')      </if>
+    <if test="searchRunnerId != null and searchRunnerId != ''"> AND pjt.runner_id = #{searchRunnerId} </if>
+    <if test="@com.yesys.prprt.PrprtCache@isAgencyEnabled() and searchAgencyId   != null and searchAgencyId   != ''"> AND UPPER(pjt.agency_id)   LIKE CONCAT('%', UPPER(#{searchAgencyId}), '%')   </if>
+    <if test="searchContractorId != null and searchContractorId != ''"> AND UPPER(pjt.contractor_id) LIKE CONCAT('%', UPPER(#{searchContractorId}), '%') </if>
+    <if test="searchApartId      != null and searchApartId      != ''"> AND UPPER(pjt.apart_id)      LIKE CONCAT('%', UPPER(#{searchApartId}), '%')      </if>
+
+    <if test="searchAddrDetail   != null and searchAddrDetail   != ''"> AND UPPER(pjt.addr_detail)   LIKE CONCAT('%', UPPER(#{searchAddrDetail}), '%')   </if>
+    <if test="searchTypeCd != null and searchTypeCd.trim() != ''">
+        AND
+        <foreach collection="searchTypeCd.split(',')" item="typeCode" open="(" separator=" OR " close=")">
+          FIND_IN_SET(#{typeCode}, pjt.type_cd) &gt; 0
+        </foreach>
+      </if>
+    <if test="searchProcessCd != null and searchProcessCd.trim() != ''">
+        AND FIND_IN_SET(pjt.process_cd, #{searchProcessCd}) > 0
+      </if>
+    <if test="searchConstDateFr != null and searchConstDateFr != ''"> AND pjt.const_date_fr &gt;= REPLACE(#{searchConstDateFr}, '-', '') </if>
+    <if test="searchConstDateFrEnd != null and searchConstDateFrEnd != ''"> AND pjt.const_date_fr &lt;= REPLACE(#{searchConstDateFrEnd}, '-', '') </if>
+    <if test="searchConstDateTo != null and searchConstDateTo != ''"> AND pjt.const_date_to &gt;= REPLACE(#{searchConstDateTo}, '-', '') </if>
+    <if test="searchConstDateToEnd != null and searchConstDateToEnd != ''"> AND pjt.const_date_to &lt;= REPLACE(#{searchConstDateToEnd}, '-', '') </if>
+    <if test="searchPermitDeadline != null and searchPermitDeadline != ''"> AND LEFT(pjt.permit_deadline, 8) &gt;= REPLACE(#{searchPermitDeadline}, '-', '') </if>
+    <if test="searchPermitDeadlineEnd != null and searchPermitDeadlineEnd != ''"> AND LEFT(pjt.permit_deadline, 8) &lt;= REPLACE(#{searchPermitDeadlineEnd}, '-', '') </if>
+    <if test="searchInspectionDeadline != null and searchInspectionDeadline != ''"> AND LEFT(pjt.inspection_deadline, 8) &gt;= REPLACE(#{searchInspectionDeadline}, '-', '') </if>
+    <if test="searchInspectionDeadlineEnd != null and searchInspectionDeadlineEnd != ''"> AND LEFT(pjt.inspection_deadline, 8) &lt;= REPLACE(#{searchInspectionDeadlineEnd}, '-', '') </if>
+    <if test="searchNoisyDate    != null and searchNoisyDate    != ''"> AND UPPER(pjt.noisy_date)    LIKE CONCAT('%', UPPER(#{searchNoisyDate}), '%')    </if>
+	<if test="searchDelYn        != null and searchDelYn        != ''"> AND pjt.del_yn        =    #{searchDelYn} </if>
+
+  </sql>
+
+    <select id="selectProjectCount" parameterType="ProjectDTO" resultType="int">
+     SELECT COUNT(*)
+      FROM project pjt
+      JOIN apart   apt  ON apt.id  = pjt.apart_id
+      JOIN contractor cont ON cont.id = pjt.contractor_id
+      LEFT JOIN agency  cust ON cust.id = pjt.agency_id
+  <include refid="projectSearchCondition" />
+  </select>
+
+    <select id="selectProjectList" parameterType="ProjectDTO" resultType="ProjectDTO">
+    SELECT pjt.id
+         , pjt.agency_id agencyId       , cust.nm agencyNm
+         , contractor_id contractorId       , cont.nm contractorNm
+         , apart_id apartId                 , apt.nm  apartNm         , addr_detail AS addrDetail
+         , proprietor_nm AS proprietorNm, proprietor_phone AS proprietorPhone
+         , charger_nm AS chargerNm, charger_phone AS chargerPhone
+         , DATE_FORMAT(STR_TO_DATE(const_date_fr, '%Y%m%d'), '%Y-%m-%d') AS constDateFr
+         , DATE_FORMAT(STR_TO_DATE(const_date_to, '%Y%m%d'), '%Y-%m-%d') AS constDateTo
+         , DATE_FORMAT(STR_TO_DATE(completion_date_request, '%Y%m%d'), '%Y-%m-%d') AS completionDateRequest
+         , DATE_FORMAT(STR_TO_DATE(completion_date_result, '%Y%m%d') , '%Y-%m-%d') AS completionDateResult
+         , pjt.const_days AS constDays      , pjt.work_days AS workDays
+         , pjt.noisy_date AS noisyDate
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.permit_deadline, 8), '%Y%m%d'), '%Y-%m-%d') AS permitDeadline
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.inspection_deadline, 8), '%Y%m%d'), '%Y-%m-%d') AS inspectionDeadline
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.permit_date, 8), '%Y%m%d'), '%Y-%m-%d') AS permitDate
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.inspection_date, 8), '%Y%m%d'), '%Y-%m-%d') AS inspectionDate
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.firesafety_date, 8), '%Y%m%d'), '%Y-%m-%d') AS firesafetyDate
+         , pjt.type_cd typeCd
+         , (SELECT GROUP_CONCAT(cod.nm ORDER BY FIND_IN_SET(cod.cd, pjt.type_cd)) FROM code cod
+             WHERE cod.grp='PROJECT_TYPE' AND <![CDATA[FIND_IN_SET(cod.cd, pjt.type_cd) > 0]]>) typeNm
+         , pjt.inspection_target_cd AS inspectionTargetCd
+         , (SELECT GROUP_CONCAT(cod.nm ORDER BY FIND_IN_SET(cod.cd, pjt.inspection_target_cd)) FROM code cod
+             WHERE cod.grp='INSPECTION_TARGET' AND FIND_IN_SET(cod.cd, pjt.inspection_target_cd) &gt; 0) AS inspectionTargetNm
+         , pjt.action_cd actionCd
+         , (SELECT GROUP_CONCAT(cod.nm ORDER BY FIND_IN_SET(cod.cd, pjt.action_cd)) FROM code cod
+             WHERE cod.grp='PROJECT_ACTION' AND <![CDATA[FIND_IN_SET(cod.cd, pjt.action_cd) > 0]]>) actionNm
+         , pjt.process_cd processCd
+         , (SELECT NM FROM code WHERE grp='PROJECT_PROCESS' AND CD = process_cd ) processNm
+              , pjt.comment, pjt.runner_id AS runnerId
+         , (SELECT nm FROM user WHERE id = pjt.runner_id) AS runnerNm
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.run_date, 8), '%Y%m%d'), '%Y-%m-%d') AS runDate
+         , pjt.del_yn delYn
+         , pjt.REG_USER_ID regUserId
+         , (SELECT nm FROM user WHERE id = pjt.reg_user_id) regUserNm
+         , DATE_FORMAT(STR_TO_DATE(pjt.reg_date, '%Y%m%d%H%i%s'), '%Y-%m-%d %H:%i:%s') AS regDate
+         , pjt.UPD_USER_ID updUserId
+         , (SELECT nm FROM user WHERE id = pjt.upd_user_id) updUserNm
+         , DATE_FORMAT(STR_TO_DATE(pjt.upd_date, '%Y%m%d%H%i%s'), '%Y-%m-%d %H:%i:%s') AS updDate
+         , (SELECT COUNT(*) FROM attach att
+             WHERE att.parent_table = 'project' AND att.parent_id = pjt.id
+               AND COALESCE(att.del_yn, 'N') = 'N') attachmentCount
+         , (SELECT COALESCE(SUM(att.file_size), 0) FROM attach att
+             WHERE att.parent_table = 'project' AND att.parent_id = pjt.id
+               AND COALESCE(att.del_yn, 'N') = 'N') attachmentTotalKb
+      FROM project pjt
+      JOIN apart   apt  ON apt.id  = pjt.apart_id
+      JOIN contractor cont ON cont.id = pjt.contractor_id
+      LEFT JOIN agency  cust ON cust.id = pjt.agency_id
+  <include refid="projectSearchCondition" />
+       ORDER BY
+       <choose>
+         <when test="sortField != null and sortField != ''">
+           <choose>
+             <when test="@com.yesys.prprt.PrprtCache@isAgencyEnabled() and sortField == 'agencyNm'">cust.nm</when>
+             <when test="sortField == 'contractorNm'">cont.nm</when>
+             <when test="sortField == 'apartNm'">apt.nm</when>
+             <when test="sortField == 'addrDetail'">pjt.addr_detail</when>
+             <when test="sortField == 'typeNm'">typeNm</when>
+             <when test="sortField == 'runnerNm'">runnerNm</when>
+             <when test="sortField == 'processNm'">processNm</when>
+             <when test="sortField == 'permitDeadline'">pjt.permit_deadline</when>
+             <when test="sortField == 'inspectionDeadline'">pjt.inspection_deadline</when>
+             <when test="sortField == 'runDate'">pjt.run_date</when>
+             <when test="sortField == 'constDateFr'">pjt.const_date_fr</when>
+             <when test="sortField == 'constDateTo'">pjt.const_date_to</when>
+             <when test="sortField == 'constDays'">pjt.const_days</when>
+             <when test="sortField == 'workDays'">pjt.work_days</when>
+             <when test="sortField == 'completionDateRequest'">pjt.completion_date_request</when>
+             <when test="sortField == 'completionDateResult'">pjt.completion_date_result</when>
+             <when test="sortField == 'regDate'">pjt.reg_date</when>
+             <otherwise>pjt.reg_date</otherwise>
+           </choose>
+           <choose>
+             <when test="sortDirection == 'desc'">DESC</when>
+             <otherwise>ASC</otherwise>
+           </choose>
+         </when>
+         <otherwise>pjt.reg_date DESC</otherwise>
+       </choose>
+       , apt.nm, pjt.id ASC
+     LIMIT #{recordPerPage} OFFSET #{offset}
+  </select>
+
+  <select id="selectProjectDetail" parameterType="ProjectDTO" resultType="ProjectDTO">
+    SELECT pjt.id
+         , pjt.agency_id agencyId       , cust.nm agencyNm
+         , contractor_id contractorId       , cont.nm contractorNm
+         , apart_id apartId                 , apt.nm apartNm         , addr_detail AS addrDetail
+         , proprietor_nm AS proprietorNm, proprietor_phone AS proprietorPhone
+         , charger_nm AS chargerNm, charger_phone AS chargerPhone
+         , DATE_FORMAT(STR_TO_DATE(const_date_fr, '%Y%m%d'), '%Y-%m-%d') AS constDateFr
+         , DATE_FORMAT(STR_TO_DATE(const_date_to, '%Y%m%d'), '%Y-%m-%d') AS constDateTo
+         , DATE_FORMAT(STR_TO_DATE(completion_date_request, '%Y%m%d'), '%Y-%m-%d') AS completionDateRequest
+         , DATE_FORMAT(STR_TO_DATE(completion_date_result, '%Y%m%d') , '%Y-%m-%d') AS completionDateResult
+         , pjt.const_days AS constDays      , pjt.work_days AS workDays
+         , pjt.noisy_date AS noisyDate
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.permit_deadline, 8), '%Y%m%d'), '%Y-%m-%d') AS permitDeadline
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.inspection_deadline, 8), '%Y%m%d'), '%Y-%m-%d') AS inspectionDeadline
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.permit_date, 8), '%Y%m%d'), '%Y-%m-%d') AS permitDate
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.inspection_date, 8), '%Y%m%d'), '%Y-%m-%d') AS inspectionDate
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.firesafety_date, 8), '%Y%m%d'), '%Y-%m-%d') AS firesafetyDate
+         , pjt.type_cd typeCd
+         , (SELECT GROUP_CONCAT(cod.nm ORDER BY FIND_IN_SET(cod.cd, pjt.type_cd)) FROM code cod
+             WHERE cod.grp='PROJECT_TYPE' AND <![CDATA[FIND_IN_SET(cod.cd, pjt.type_cd) > 0]]>) typeNm
+         , pjt.inspection_target_cd AS inspectionTargetCd
+         , (SELECT GROUP_CONCAT(cod.nm ORDER BY FIND_IN_SET(cod.cd, pjt.inspection_target_cd)) FROM code cod
+             WHERE cod.grp='INSPECTION_TARGET' AND FIND_IN_SET(cod.cd, pjt.inspection_target_cd) &gt; 0) AS inspectionTargetNm
+         , pjt.action_cd actionCd
+         , (SELECT GROUP_CONCAT(cod.nm ORDER BY FIND_IN_SET(cod.cd, pjt.action_cd)) FROM code cod
+             WHERE cod.grp = 'PROJECT_ACTION' AND <![CDATA[FIND_IN_SET(cod.cd, pjt.action_cd) > 0]]>) actionNm
+         , pjt.process_cd processCd
+         , (SELECT NM FROM code WHERE grp='PROJECT_PROCESS' AND CD = process_cd ) processNm
+              , pjt.comment, pjt.runner_id AS runnerId
+         , (SELECT nm FROM user WHERE id = pjt.runner_id) AS runnerNm
+         , DATE_FORMAT(STR_TO_DATE(LEFT(pjt.run_date, 8), '%Y%m%d'), '%Y-%m-%d') AS runDate
+         , pjt.del_yn delYn
+         , pjt.REG_USER_ID regUserId
+         , (SELECT nm FROM user WHERE id = pjt.reg_user_id) regUserNm
+         , DATE_FORMAT(STR_TO_DATE(pjt.reg_date, '%Y%m%d%H%i%s'), '%Y-%m-%d %H:%i:%s') AS regDate
+         , pjt.UPD_USER_ID updUserId
+         , (SELECT nm FROM user WHERE id = pjt.upd_user_id) updUserNm
+         , DATE_FORMAT(STR_TO_DATE(pjt.upd_date, '%Y%m%d%H%i%s'), '%Y-%m-%d %H:%i:%s') AS updDate
+      FROM project pjt
+      JOIN apart   apt  ON apt.id  = pjt.apart_id
+      JOIN contractor cont ON cont.id = pjt.contractor_id
+      LEFT JOIN agency  cust ON cust.id = pjt.agency_id
+     WHERE pjt.id = #{id}
+  </select>
+
+  <insert id="insertProject" parameterType="ProjectDTO">
+    <selectKey keyProperty="id" resultType="String" order="BEFORE">
+      SELECT CONCAT('p', LPAD(next_id, GREATEST(5, CHAR_LENGTH(next_id)), '0'))
+        FROM (SELECT IFNULL(MAX(CAST(SUBSTRING(id, 2) AS UNSIGNED)), 0) + 1 AS next_id
+                FROM project WHERE id REGEXP '^p[0-9]+$'
+             ) AS project_sequence
+    </selectKey>
+    INSERT INTO project
+         ( id            , agency_id   , contractor_id  , apart_id
+         , addr_detail   , proprietor_nm , proprietor_phone
+         , charger_nm    , charger_phone
+         , completion_date_request, completion_date_result
+         , const_date_fr , const_date_to , const_days , work_days , noisy_date
+         , permit_deadline, inspection_deadline, permit_date, inspection_date, inspection_target_cd, firesafety_date
+         , type_cd       , action_cd     , process_cd
+         , comment, runner_id, run_date, del_yn
+         , REG_USER_ID   , REG_DATE )
+    VALUES
+         ( #{id}         , #{agencyId} , #{contractorId}, #{apartId}
+         , #{addrDetail} , NULLIF(#{proprietorNm}, ''), NULLIF(#{proprietorPhone}, '')
+         , NULLIF(#{chargerNm}, ''), NULLIF(#{chargerPhone}, '')
+         , #{completionDateRequest}, #{completionDateResult}
+         , #{constDateFr}, #{constDateTo}, #{constDays}, #{workDays}, #{noisyDate}
+         , NULLIF(#{permitDeadline}, ''), NULLIF(#{inspectionDeadline}, ''), NULLIF(#{permitDate}, ''), NULLIF(#{inspectionDate}, ''), NULLIF(#{inspectionTargetCd}, ''), NULLIF(#{firesafetyDate}, '')
+         , #{typeCd}     , #{actionCd}   , #{processCd}
+         , #{comment}, NULLIF(#{runnerId}, ''), NULLIF(#{runDate}, ''), #{delYn}
+         , #{regUserId}  , DATE_FORMAT(NOW(), '%Y%m%d%H%i%s') )
+  </insert>
+
+  <update id="updateProject" parameterType="ProjectDTO">
+    UPDATE project
+       SET UPD_USER_ID = #{updUserId}
+       <if test="agencyId      != null                "> , agency_id   = #{agencyId} </if>
+       <if test="contractorId    != null                "> , contractor_id = #{contractorId} </if>
+       <if test="apartId         != null                "> , apart_id      = #{apartId} </if>
+       <if test="addrDetail      != null                "> , addr_detail   = #{addrDetail} </if>
+       <if test="proprietorNm    != null                "> , proprietor_nm = NULLIF(#{proprietorNm}, '') </if>
+       <if test="proprietorPhone != null                "> , proprietor_phone = NULLIF(#{proprietorPhone}, '') </if>
+       <if test="chargerNm       != null"> , charger_nm = NULLIF(#{chargerNm}, '') </if>
+       <if test="chargerPhone    != null"> , charger_phone = NULLIF(#{chargerPhone}, '') </if>
+       <if test="typeCd          != null                "> , type_cd       = #{typeCd} </if>
+       <if test="constDateFr     != null                "> , const_date_fr = #{constDateFr} </if>
+       <if test="completionDateRequest != null"> , completion_date_request = #{completionDateRequest} </if>
+       <if test="completionDateResult != null"> , completion_date_result = #{completionDateResult} </if>
+       <if test="permitDate != null"> , permit_date = NULLIF(#{permitDate}, '') </if>
+       <if test="inspectionTargetCd != null"> , inspection_target_cd = NULLIF(#{inspectionTargetCd}, '') </if>
+       <if test="firesafetyDate != null"> , firesafety_date = NULLIF(#{firesafetyDate}, '') </if>
+       <if test="inspectionDate != null"> , inspection_date = NULLIF(#{inspectionDate}, '') </if>
+       <if test="permitDeadline != null"> , permit_deadline = NULLIF(#{permitDeadline}, '') </if>
+       <if test="inspectionDeadline != null"> , inspection_deadline = NULLIF(#{inspectionDeadline}, '') </if>
+       <if test="constDateTo     != null                "> , const_date_to = #{constDateTo} </if>
+       <if test="constDaysSpecified"> , const_days = #{constDays,jdbcType=INTEGER} </if>
+       <if test="workDaysSpecified"> , work_days = #{workDays,jdbcType=INTEGER} </if>
+       <if test="noisyDate       != null                "> , noisy_date    = #{noisyDate} </if>
+       <if test="actionCd        != null                "> , action_cd     = #{actionCd} </if>
+       <if test="processCd       != null                "> , process_cd    = #{processCd} </if>
+       <if test="comment         != null                "> , comment       = #{comment} </if>
+       <if test="runnerId != null"> , runner_id = NULLIF(#{runnerId}, '') </if>
+       <if test="runDate != null"> , run_date = NULLIF(#{runDate}, '') </if>
+       <if test="delYn           != null and delYn != ''"> , del_yn        = #{delYn} </if>
+         , UPD_DATE      = DATE_FORMAT(NOW(), '%Y%m%d%H%i%s')
+     WHERE id = #{id}
+  </update>
+
+  <delete id="deleteProject" parameterType="ProjectDTO">
+    DELETE FROM project
+     WHERE id = #{id}
+  </delete>
+
+</mapper>

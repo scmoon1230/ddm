@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yesys.dashboard.DashboardMapper">
+  <!-- Entity names are chosen from a fixed whitelist, never substituted into SQL. -->
+  <sql id="entityTable">
+    <choose>
+      <when test="entity == 'project_run'">project_run</when>
+      <when test="entity == 'apart'">apart</when>
+      <when test="entity == 'contractor'">contractor</when>
+      <otherwise>project</otherwise>
+    </choose>
+  </sql>
+  <select id="selectCatalogTotals" resultType="map">
+    SELECT (SELECT COUNT(*) FROM apart WHERE COALESCE(del_yn, 'N') = 'N') AS apartCount,
+           (SELECT COUNT(*) FROM contractor WHERE COALESCE(del_yn, 'N') = 'N') AS contractorCount
+  </select>
+  <select id="selectStatusDefinitions" resultType="map">
+    SELECT grp AS statusGroup, cd AS statusCode, nm AS statusName
+      FROM code
+     WHERE grp IN ('PROJECT_PROCESS', 'RUN_STATE')
+       AND COALESCE(del_yn, 'N') = 'N'
+     ORDER BY grp, sort, cd
+  </select>
+  <select id="selectStatusCounts" resultType="map">
+    SELECT COALESCE(
+      <choose>
+        <when test="entity == 'project_run'">run_cd</when>
+        <otherwise>process_cd</otherwise>
+      </choose>, '') AS statusCode, COUNT(*) AS itemCount
+      FROM <include refid="entityTable"/>
+     WHERE COALESCE(del_yn, 'N') = 'N'
+     GROUP BY statusCode
+     ORDER BY statusCode
+  </select>
+  <select id="selectAttachmentSummary" resultType="map">
+    SELECT COUNT(*) AS fileCount, COALESCE(SUM(att.file_size), 0) AS totalKb
+      FROM attach att
+     WHERE att.parent_table = #{entity}
+       AND COALESCE(att.del_yn, 'N') = 'N'
+       AND EXISTS (
+         SELECT 1 FROM <include refid="entityTable"/> item
+          WHERE COALESCE(item.del_yn, 'N') = 'N'
+            AND att.parent_id =
+            <choose>
+              <when test="entity == 'project_run'">CONCAT(item.project_id, ':', item.run_seq)</when>
+              <otherwise>item.id</otherwise>
+            </choose>
+       )
+  </select>
+  <select id="selectDailyRegistrations" resultType="map">
+    SELECT SUBSTRING(reg_date, 1, 8) AS registrationDate, COUNT(*) AS itemCount
+      FROM <include refid="entityTable"/>
+     WHERE COALESCE(del_yn, 'N') = 'N'
+       AND reg_date &gt;= #{fromTimestamp}
+       AND reg_date &lt; #{untilTimestamp}
+     GROUP BY SUBSTRING(reg_date, 1, 8)
+     ORDER BY registrationDate
+  </select>
+</mapper>

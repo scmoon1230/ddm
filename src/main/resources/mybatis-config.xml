@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE configuration
+  PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+
+  <properties resource="db.properties"/>
+
+  <settings>
+    <setting name="logImpl" value="NO_LOGGING"/>
+  </settings>
+
+  <typeAliases>
+    <typeAlias alias="AgencyDTO" type="com.yesys.agency.AgencyDTO"/>
+    <typeAlias alias="ApartDTO" type="com.yesys.apart.ApartDTO"/>
+    <typeAlias alias="BoardDTO" type="com.yesys.board.BoardDTO"/>
+    <typeAlias alias="CodeDTO" type="com.yesys.code.CodeDTO"/>
+    <typeAlias alias="ContractorDTO" type="com.yesys.contractor.ContractorDTO"/>
+    <typeAlias alias="ConnectDTO" type="com.yesys.connect.ConnectDTO"/>
+    <typeAlias alias="PageDTO" type="com.yesys.comm.PageDTO"/>
+    <typeAlias alias="ProjectDTO" type="com.yesys.project.ProjectDTO"/>
+    <typeAlias alias="ProjectRunDTO" type="com.yesys.projectrun.ProjectRunDTO"/>
+    <typeAlias alias="UserDTO" type="com.yesys.user.UserDTO"/>
+    <typeAlias alias="PrprtDTO" type="com.yesys.prprt.PrprtDTO"/>
+  </typeAliases>
+
+  <plugins>
+    <plugin interceptor="com.yesys.comm.SqlLoggingInterceptor"/>
+  </plugins>
+
+  <environments default="development">
+    <environment id="development">
+      <transactionManager type="JDBC"/>
+      <dataSource type="POOLED">
+        <property name="driver" value="${db.driver}"/>
+        <property name="url" value="${db.url}"/>
+        <property name="username" value="${db.username}"/>
+        <property name="password" value="${db.password}"/>
+        <property name="poolPingEnabled" value="true"/>
+        <property name="poolPingQuery" value="SELECT 1"/>
+        <property name="poolPingConnectionsNotUsedFor" value="0"/>
+      </dataSource>
+    </environment>
+  </environments>
+
+  <mappers>
+    <mapper resource="mappers/DashboardMapper.xml"/>
+    <mapper resource="mappers/UserselfMapper.xml"/>
+    <mapper resource="mappers/AgencyMapper.xml"/>
+    <mapper resource="mappers/AttachMapper.xml"/>
+    <mapper resource="mappers/ApartMapper.xml"/>
+    <mapper resource="mappers/BoardMapper.xml"/>
+    <mapper resource="mappers/CodeMapper.xml"/>
+    <mapper resource="mappers/ContractorMapper.xml"/>
+    <mapper resource="mappers/ConnectMapper.xml"/>
+    <mapper resource="mappers/ProjectMapper.xml"/>
+    <mapper resource="mappers/ProjectRunMapper.xml"/>
+    <mapper resource="mappers/UserMapper.xml"/>
+    <mapper resource="mappers/PrprtMapper.xml"/>
+  </mappers>
+
+</configuration>

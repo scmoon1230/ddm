@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #e5e7eb; color: #111; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; }
+.notice-toolbar { display: flex; justify-content: flex-end; gap: 8px; max-width: 210mm; margin: 16px auto; padding: 0 12px; }
+.notice-toolbar button { padding: 8px 18px; border: 1px solid #64748b; border-radius: 4px; background: white; color: #111; font: inherit; cursor: pointer; }
+.notice-toolbar button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.notice-sheet { display: grid; grid-template-rows: repeat(2, minmax(148.5mm, auto)); align-items: center; gap: 0; width: 210mm; min-height: 297mm; margin: 0 auto 20px; padding: 0 12mm; background: white; }
+.construction-notice { padding: 6mm 5mm; border: 1px solid #111; break-inside: avoid; font-size: 12pt; line-height: 1.65; }
+.construction-notice h1 { margin: 0 0 5mm; text-align: center; font-size: 28pt; font-weight: 500; line-height: 1.4; }
+.notice-greeting p { margin: 0; overflow-wrap: anywhere; }
+.notice-details { margin: 6mm 0 0; padding-left: 1mm; list-style: none; counter-reset: notice-item; }
+.notice-details li { display: grid; grid-template-columns: 7em minmax(0, 1fr); column-gap: 2mm; align-items: start; counter-increment: notice-item; }
+.notice-label { white-space: nowrap; }
+.notice-label::before { content: counter(notice-item) ". "; display: inline-block; width: 1.5em; }
+.notice-details li > span:not(.notice-label) { min-width: 0; overflow-wrap: anywhere; }
+.notice-noisy-date { color: #f00; }
+@page { size: A4 portrait; margin: 0; }
+@media screen and (max-width: 800px) {
+    .notice-sheet { grid-template-rows: auto; width: 100%; min-height: auto; padding: 16px; gap: 24px; }
+    .construction-notice { padding: 24px 16px; }
+    .notice-line-break { display: none; }
+}
+@media print {
+    body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .notice-toolbar { display: none; }
+    .notice-sheet { margin: 0; }
+}

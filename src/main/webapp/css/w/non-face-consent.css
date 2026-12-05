@@ -1,0 +1,45 @@
+.consent-sheet { width: 210mm; min-height: 297mm; margin: 0 auto 20px; padding: 15mm 16mm; background: white; }
+.consent-form { break-inside: avoid; border: 1px solid #000; padding: 5mm 6mm; font-size: 12pt; line-height: 1.65; }
+.consent-form h1 { margin: 0 0 8mm; text-align: center; font-size: 25pt; line-height: 1.4; font-weight: 500; }
+.consent-greeting p { margin: 0; overflow-wrap: anywhere; }
+.consent-details { margin: 7mm 0 0; }
+.consent-details > div { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 2mm; }
+.consent-details dt { white-space: nowrap; font-weight: normal; }
+.consent-details dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.consent-noisy-date { color: #f00; }
+.consent-signature { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1.5fr); gap: 0; margin: 9mm 0 6mm; border: 1px solid #000; font-size: 14pt; }
+.consent-signature > span { min-width: 0; padding: 3mm 2mm; }
+.consent-signature > span + span { border-left: 1px solid #000; }
+.consent-signature-mark { text-align: right; }
+.consent-collection { margin: 0; font-size: 11pt; }
+.consent-copies-1 { padding: 16mm; }
+.consent-copies-1 .consent-form h1 { margin-bottom: 18mm; font-size: 28pt; }
+.consent-copies-1 .consent-form { min-height: 265mm; padding: 18mm 8mm 12mm; line-height: 1.75; }
+.consent-copies-1 .consent-greeting,
+.consent-copies-1 .consent-details { font-size: 14pt; }
+.consent-copies-1 .consent-greeting p + p { margin-top: 3mm; }
+.consent-copies-1 .consent-line-break { display: none; }
+.consent-copies-1 .consent-details > div + div { margin-top: 2mm; }
+.consent-copies-1 .consent-details { margin-top: 13mm; }
+.consent-copies-1 .consent-signature { margin-top: 18mm; margin-bottom: 13mm; }
+/* A4를 반으로 자르면 각 210mm × 148.5mm 영역의 중앙에 한 부씩 배치한다. */
+.consent-sheet.consent-copies-2 {
+    display: grid;
+    grid-template-rows: repeat(2, 148.5mm);
+    align-items: center;
+    justify-items: center;
+    gap: 0;
+    height: 297mm;
+    padding: 0 16mm;
+}
+.consent-copies-2 .consent-form { width: 100%; margin: 0; }
+.consent-copies-2 .consent-details { margin-top: 3mm; }
+.consent-copies-2 .consent-signature { margin-top: 3mm; }
+@media screen and (max-width: 800px) {
+    .consent-sheet { width: 100%; min-height: auto; padding: 24px 16px; }
+    .consent-line-break { display: none; }
+    .consent-form h1 { font-size: 24pt; }
+}
+@media print {
+    .consent-sheet { margin: 0; }
+}

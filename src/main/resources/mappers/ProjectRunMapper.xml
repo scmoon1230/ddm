@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+  PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yesys.projectrun.ProjectRunMapper">
+
+  <sql id="projectRunSearchCondition">
+    WHERE 1 = 1
+    <if test="searchContractorNm != null and searchContractorNm != ''"> AND UPPER(cont.nm)           LIKE CONCAT('%', UPPER(#{searchContractorNm}), '%') </if>
+    <if test="searchApartNm      != null and searchApartNm      != ''"> AND UPPER(apt.nm)            LIKE CONCAT('%', UPPER(#{searchApartNm}), '%')      </if>
+    <if test="searchContractorId != null and searchContractorId != ''"> AND UPPER(pjt.contractor_id) LIKE CONCAT('%', UPPER(#{searchContractorId}), '%') </if>
+    <if test="searchApartId      != null and searchApartId      != ''"> AND UPPER(pjt.apart_id)      LIKE CONCAT('%', UPPER(#{searchApartId}), '%')      </if>
+
+    <if test="searchRunDate != null and searchRunDate != ''"> AND run.run_date &gt;= REPLACE(#{searchRunDate}, '-', '') </if>
+    <if test="searchRunDateEnd != null and searchRunDateEnd != ''"> AND run.run_date &lt; DATE_FORMAT(DATE_ADD(STR_TO_DATE(REPLACE(#{searchRunDateEnd}, '-', ''), '%Y%m%d'), INTERVAL 1 DAY), '%Y%m%d') </if>
+    <if test="searchConstDateFr != null and searchConstDateFr != ''"> AND pjt.const_date_fr &gt;= REPLACE(#{searchConstDateFr}, '-', '') </if>
+    <if test="searchConstDateFrEnd != null and searchConstDateFrEnd != ''"> AND pjt.const_date_fr &lt;= REPLACE(#{searchConstDateFrEnd}, '-', '') </if>
+    <if test="searchConstDateTo != null and searchConstDateTo != ''"> AND pjt.const_date_to &gt;= REPLACE(#{searchConstDateTo}, '-', '') </if>
+    <if test="searchConstDateToEnd != null and searchConstDateToEnd != ''"> AND pjt.const_date_to &lt;= REPLACE(#{searchConstDateToEnd}, '-', '') </if>
+    <if test="searchUserId       != null and searchUserId       != ''"> AND run.user_id       = #{searchUserId}       </if>
+    <if test="searchRunCd != null and searchRunCd.trim() != ''">
+        AND FIND_IN_SET(run.run_cd, #{searchRunCd}) > 0
+      </if>
+    <if test="searchComment      != null and searchComment      != ''"> AND UPPER(run.comment)       LIKE CONCAT('%', UPPER(#{searchComment}), '%')      </if>
+	<if test="searchDelYn        != null and searchDelYn        != ''"> AND run.del_yn        =    #{searchDelYn} </if>
+  </sql>
+
+  <select id="selectProjectRunCount" parameterType="ProjectRunDTO" resultType="int">
+    SELECT COUNT(*)
+      FROM project_run run
+      JOIN project     pjt  ON pjt.id  = run.project_id
+      JOIN apart       apt  ON apt.id  = pjt.apart_id
+      JOIN contractor     cont ON cont.id = pjt.contractor_id
+  <include refid="projectRunSearchCondition" />
+  </select>
+
+  <select id="selectProjectRunList" parameterType="ProjectRunDTO" resultType="ProjectRunDTO">
+    SELECT run.project_id projectId
+         , run_seq runSeq
+         , pjt.contractor_id contractorId   , cont.nm contractorNm
+         , pjt.apart_id apartId             , apt.nm  apartNm
+         , apt.addr1 apartAddr              , pjt.addr_detail AS addrDetail
+         , DATE_FORMAT(STR_TO_DATE(pjt.const_date_fr, '%Y%m%d'), '%Y-%m-%d') AS constDateFr
+         , DATE_FORMAT(STR_TO_DATE(pjt.const_date_to, '%Y%m%d'), '%Y-%m-%d') AS constDateTo
+         , pjt.type_cd typeCd
+         , (SELECT GROUP_CONCAT(cod.nm ORDER BY FIND_IN_SET(cod.cd, pjt.type_cd)) FROM code cod
+             WHERE cod.grp='PROJECT_TYPE' AND <![CDATA[FIND_IN_SET(cod.cd, pjt.type_cd) > 0]]>) typeNm
+         , CASE WHEN CHAR_LENGTH(run.run_date) = 14
+           THEN DATE_FORMAT(STR_TO_DATE(run.run_date, '%Y%m%d%H%i%s'), '%Y-%m-%d %H:%i:%s')
+           ELSE DATE_FORMAT(STR_TO_DATE(run.run_date, '%Y%m%d'), '%Y-%m-%d')
+            END runDate
+         , user_id userId
+         , (SELECT nm FROM user WHERE id = run.user_id) userNm
+         , run_cd runCd
+         , (SELECT NM FROM code WHERE grp='RUN_STATE' AND CD = run_cd ) runNm
+         , run.comment
+         , run.del_yn delYn
+         , run.reg_user_id regUserId
+         , (SELECT nm FROM user WHERE id = run.reg_user_id) regUserNm
+         , DATE_FORMAT(STR_TO_DATE(run.reg_date, '%Y%m%d%H%i%s'), '%Y-%m-%d %H:%i:%s') AS regDate
+         , run.upd_user_id updUserId
+         , (SELECT nm FROM user WHERE id = run.upd_user_id) updUserNm
+         , DATE_FORMAT(STR_TO_DATE(run.upd_date, '%Y%m%d%H%i%s'), '%Y-%m-%d %H:%i:%s') AS updDate
+         , (SELECT COUNT(*) FROM attach att
+             WHERE att.parent_table = 'project_run' AND att.parent_id = CONCAT(run.project_id, ':', run.run_seq)
+               AND COALESCE(att.del_yn, 'N') = 'N') attachmentCount
+         , (SELECT COALESCE(SUM(att.file_size), 0) FROM attach att
+             WHERE att.parent_table = 'project_run' AND att.parent_id = CONCAT(run.project_id, ':', run.run_seq)
+               AND COALESCE(att.del_yn, 'N') = 'N') attachmentTotalKb
+      FROM project_run run
+      JOIN project     pjt  ON pjt.id  = run.project_id
+      JOIN apart       apt  ON apt.id  = pjt.apart_id
+      JOIN contractor     cont ON cont.id = pjt.contractor_id
+  <include refid="projectRunSearchCondition" />
+       ORDER BY
+       <choose>
+         <when test="sortField != null and sortField != ''">
+           <choose>
+             <when test="sortField == 'regDate'">run.reg_date</when>
+             <when test="sortField == 'contractorNm'">cont.nm</when>
+             <when test="sortField == 'apartNm'">apt.nm</when>
+             <when test="sortField == 'addrDetail'">pjt.addr_detail</when>
+             <when test="sortField == 'constDateFr'">pjt.const_date_fr</when>
+             <when test="sortField == 'constDateTo'">pjt.const_date_to</when>
+             <when test="sortField == 'userNm'">userNm</when>
+             <when test="sortField == 'runDate'">run.run_date</when>
+             <when test="sortField == 'runNm'">runNm</when>
+             <otherwise>run.reg_date</otherwise>
+           </choose>
+           <choose>
+             <when test="sortDirection == 'desc'">DESC</when>
+             <otherwise>ASC</otherwise>
+           </choose>
+         </when>
+         <otherwise>run.reg_date DESC</otherwise>
+       </choose>
+       , run.project_id ASC, run.run_seq ASC
+     LIMIT #{recordPerPage} OFFSET #{offset}
+  </select>
+
+  <select id="selectProjectRunDetail" parameterType="ProjectRunDTO" resultType="ProjectRunDTO">
+    SELECT run.project_id projectId
+         , run_seq runSeq
+         , pjt.contractor_id contractorId   , cont.nm contractorNm
+         , pjt.apart_id apartId             , apt.nm  apartNm
+         , apt.addr1 apartAddr              , pjt.addr_detail AS addrDetail
+         , DATE_FORMAT(STR_TO_DATE(pjt.const_date_fr, '%Y%m%d'), '%Y-%m-%d') AS constDateFr
+         , DATE_FORMAT(STR_TO_DATE(pjt.const_date_to, '%Y%m%d'), '%Y-%m-%d') AS constDateTo
+         , pjt.type_cd typeCd
+         , (SELECT GROUP_CONCAT(cod.nm ORDER BY FIND_IN_SET(cod.cd, pjt.type_cd)) FROM code cod
+             WHERE cod.grp='PROJECT_TYPE' AND <![CDATA[FIND_IN_SET(cod.cd, pjt.type_cd) > 0]]>) typeNm
+         , CASE WHEN CHAR_LENGTH(run.run_date) = 14
+           THEN DATE_FORMAT(STR_TO_DATE(run.run_date, '%Y%m%d%H%i%s'), '%Y-%m-%d %H:%i:%s')
+           ELSE DATE_FORMAT(STR_TO_DATE(run.run_date, '%Y%m%d'), '%Y-%m-%d')
+            END runDate
+         , user_id userId
+         , (SELECT nm FROM user WHERE id = run.user_id) userNm
+         , run_cd runCd
+         , (SELECT NM FROM code WHERE grp='RUN_STATE' AND CD = run_cd ) runNm
+         , run.comment
+         , run.del_yn delYn
+         , run.reg_user_id regUserId
+         , (SELECT nm FROM user WHERE id = run.reg_user_id) regUserNm
+         , DATE_FORMAT(STR_TO_DATE(run.reg_date, '%Y%m%d%H%i%s'), '%Y-%m-%d %H:%i:%s') AS regDate
+         , run.upd_user_id updUserId
+         , (SELECT nm FROM user WHERE id = run.upd_user_id) updUserNm
+         , DATE_FORMAT(STR_TO_DATE(run.upd_date, '%Y%m%d%H%i%s'), '%Y-%m-%d %H:%i:%s') AS updDate
+      FROM project_run run
+      JOIN project     pjt  ON pjt.id  = run.project_id
+      JOIN apart       apt  ON apt.id  = pjt.apart_id
+      JOIN contractor     cont ON cont.id = pjt.contractor_id
+     WHERE run.project_id = #{projectId}
+       AND run.run_seq     = #{runSeq}
+  </select>
+
+  <insert id="insertProjectRun" parameterType="ProjectRunDTO">
+    <selectKey keyProperty="runSeq" resultType="String" order="BEFORE">
+      SELECT CONCAT('r', LPAD(IFNULL(MAX(
+             CASE
+               WHEN run_seq REGEXP '^r[0-9]+$' THEN CAST(SUBSTRING(run_seq, 2) AS UNSIGNED)
+               WHEN run_seq REGEXP '^[0-9]+$' THEN CAST(run_seq AS UNSIGNED)
+               ELSE 0
+             END
+           ), 0) + 1, 5, '0'))
+        FROM project_run WHERE project_id = #{projectId}
+    </selectKey>
+    INSERT INTO project_run
+         ( project_id
+         , run_seq
+         , run_date        , user_id       , run_cd
+                , comment       , del_yn
+         , reg_user_id     , reg_date )
+    VALUES (
+           #{projectId}
+         , #{runSeq}
+         , #{runDate}      , #{userId}     , #{runCd}
+              , #{comment}    , #{delYn}
+         , #{regUserId}    , DATE_FORMAT(NOW(), '%Y%m%d%H%i%s'))
+  </insert>
+
+  <update id="updateProjectRun" parameterType="ProjectRunDTO">
+    UPDATE project_run
+       SET upd_user_id = #{updUserId}
+       <if test="runDate  != null                "> , run_date  = #{runDate} </if>
+       <if test="userId   != null                "> , user_id   = #{userId} </if>
+       <if test="runCd    != null                "> , run_cd    = #{runCd} </if>
+       <if test="comment  != null                "> , comment   = #{comment} </if>
+       <if test="delYn    != null and delYn != ''"> , del_yn    = #{delYn} </if>
+         , upd_date    = DATE_FORMAT(NOW(), '%Y%m%d%H%i%s')
+     WHERE project_id = #{projectId}
+       AND run_seq       = #{runSeq}
+  </update>
+
+  <update id="updateProjectRunsFromProject">
+    UPDATE project_run
+       SET upd_user_id = #{updUserId}, upd_date = DATE_FORMAT(NOW(), '%Y%m%d%H%i%s')
+       <if test="userId != null">, user_id = #{userId}</if>
+       <if test="runDate != null">, run_date = #{runDate}</if>
+       <if test="runCd != null">, run_cd = #{runCd}</if>
+     WHERE project_id = #{projectId} AND COALESCE(del_yn, 'N') = 'N'
+  </update>
+  <delete id="deleteProjectRun" parameterType="ProjectRunDTO">
+    DELETE FROM project_run
+     WHERE project_id = #{projectId}
+       AND run_seq    = #{runSeq}
+  </delete>
+</mapper>
